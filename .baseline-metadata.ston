@@ -1,6 +1,6 @@
 {
 	"repositories" : {
-		"github://feenkcom/gtoolkit-remoterunner/src" : "v0.7.245",
+		"github://feenkcom/gtoolkit-remoterunner/src" : "v0.7.246",
 		"github://j-brant/SmaCC/src" : "938a566719bbd53ab314a1d973b9f7fb1931fd9c"
 	}
 }
