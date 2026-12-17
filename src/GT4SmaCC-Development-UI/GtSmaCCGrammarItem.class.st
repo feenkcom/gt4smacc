@@ -124,6 +124,12 @@ GtSmaCCGrammarItem >> parserStartingState [
 	^ self subclassResponsibility
 ]
 
+{ #category : #copying }
+GtSmaCCGrammarItem >> postCopy [
+	super postCopy.
+	announcer := Announcer new
+]
+
 { #category : #accessing }
 GtSmaCCGrammarItem >> source [
 	^ source
