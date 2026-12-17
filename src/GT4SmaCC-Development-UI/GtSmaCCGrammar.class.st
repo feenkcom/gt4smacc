@@ -78,7 +78,7 @@ GtSmaCCGrammar >> addExcludes [
 { #category : #private }
 GtSmaCCGrammar >> addGrammarItem: item afterIndex: anInteger [
 	rules add: item afterIndex: anInteger.
-	item weak when: GtSmaCCGrammarAnnouncement send: #announce: to: self.
+	self forwardAnnouncementsFrom: item.
 	self announce: (GtSmaCCGrammarRulesChanged forGrammar: self)
 ]
 
@@ -254,6 +254,14 @@ GtSmaCCGrammar >> firstIndex [
 ]
 
 { #category : #private }
+GtSmaCCGrammar >> forwardAnnouncementsFrom: aGrammarItem [
+	aGrammarItem weak
+		when: GtSmaCCGrammarAnnouncement
+		send: #announce:
+		to: self
+]
+
+{ #category : #private }
 GtSmaCCGrammar >> glrDirective [
 	self
 		activeDirectivesDo: [ :each | 
@@ -387,6 +395,18 @@ GtSmaCCGrammar >> parserClassName [
 { #category : #accessing }
 GtSmaCCGrammar >> parserClassName: anObject [
 	parserClassName := anObject
+]
+
+{ #category : #copying }
+GtSmaCCGrammar >> postCopy [
+	super postCopy.
+	announcer := Announcer new.
+	rules := rules
+			collect: [ :each | 
+				each copy
+					grammar: self;
+					yourself ].
+	rules do: [ :each | self forwardAnnouncementsFrom: each ]
 ]
 
 { #category : #private }
