@@ -18,21 +18,19 @@ GtSmaCCListCoderElement class >> onCoder: aGrammarCoder [
 GtSmaCCListCoderElement >> actionBar [
 	^ BrToolbar new
 		aptitude: BrGlamorousToolbarAptitude new;
-		padding:
-			(BlInsets
+		padding: (BlInsets
 				top: 0
 				left: 10
 				bottom: 5
 				right: 10);
-		addItems:
-			(self actions
+		addItems: (self actions
 				collect: [ :each | 
 					BrButton new
 						beSmallSize;
 						aptitude: BrGlamorousButtonWithIconAptitude;
 						label: each title;
 						icon: each icon asElement;
-						action: each ])
+						action: each action ])
 ]
 
 { #category : #ui }
