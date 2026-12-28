@@ -213,6 +213,42 @@ GtJSParserExamples >> classFieldsExample [
 	^ self parse: 'class A { x = 1; static y = 2; }'
 ]
 
+{ #category : #'examples - semicolon insertion' }
+GtJSParserExamples >> commentBeforeThrow [
+	<gtExample>
+	^ JSParser
+		parse: 'try {
+} catch (e) {
+	if (e.name === ''asdf'') error(e.message)
+	/**/ throw e
+}'
+]
+
+{ #category : #'examples - semicolon insertion' }
+GtJSParserExamples >> commentBoundaries [
+	<gtExample>
+	| trees |
+	trees := {'a()/*
+*/b()'.
+			'a()
+/**/ /**/ b()'.
+			'a() /**/
+b()'.
+			'a()
+// comment
+b()'} collect: [ :source | JSParser parse: source ].
+	trees do: [ :tree | self assert: tree items size equals: 2 ].
+	self
+		assert: (JSParser
+				parse: 'a()
+/**/ (b)') items size
+		equals: 1.
+	self
+		assert: ([ JSParser parse: 'a() /**/ b()'.
+			false ] on: SmaCCParserError do: [ :ex | true ]).
+	^ trees
+]
+
 { #category : #examples }
 GtJSParserExamples >> computedFieldNameExample [
 	<gtExample>
@@ -307,6 +343,19 @@ GtJSParserExamples >> defaultRestDestructuredParamsExample [
 	^ ast
 ]
 
+{ #category : #'examples - pattern matching' }
+GtJSParserExamples >> delimitedPatternArguments [
+	<gtExample>
+	| pattern result |
+	pattern := JSParser
+			parse: 'f(\?first\?, \?rest{beList}\?)'
+			startingAt: JSParser startingStateForExpression.
+	result := pattern
+			debugMatch: (JSParser parse: 'f(1,2,3)' startingAt: JSParser startingStateForExpression).
+	self assert: result matched.
+	^ result
+]
+
 { #category : #'examples - destructuring' }
 GtJSParserExamples >> destructuredArrowWithDefaultsExample [
 	<gtExample>
@@ -334,6 +383,18 @@ GtJSParserExamples >> destructuringForOfExample [
 GtJSParserExamples >> doWhileExample [
 	<gtExample>
 	^ self parse: 'do { i++; } while (i < 10);'
+]
+
+{ #category : #'examples - pattern matching' }
+GtJSParserExamples >> emptyTemplateBeforeConditional [
+	<gtExample>
+	| ast |
+	ast := JSParser parse: 'a===``?a.length===1&&a[0]===``:false'.
+	self assert: ast items size equals: 1.
+	self
+		assert: ast items first expression class
+		equals: JSConditionalExpressionNode.
+	^ ast
 ]
 
 { #category : #'examples - modules' }
