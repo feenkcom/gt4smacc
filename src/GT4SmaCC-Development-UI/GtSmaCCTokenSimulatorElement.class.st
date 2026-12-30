@@ -22,14 +22,19 @@ GtSmaCCTokenSimulatorElement >> buildResultsElement [
 	group := GtSmaCCDefinitionGroupResult onCoder: grammarCoder.
 	self add: simulator rule to: group.
 	element := group asElement.
-	element group coders do: [ :each | each expanded: true ].
 	(element childNamed: #filter) removeFromParent.
-	self addChild: element as: #list
+	self addChild: element as: #list.
+	self displayedGroup coders do: [ :each | each expanded: true ]
 ]
 
 { #category : #'event handling' }
 GtSmaCCTokenSimulatorElement >> cursorMoved [
 	self simulateInput
+]
+
+{ #category : #private }
+GtSmaCCTokenSimulatorElement >> displayedGroup [
+	^ ((self childNamed: #list) childNamed: #list) group
 ]
 
 { #category : #'initialize-release' }
@@ -45,13 +50,10 @@ GtSmaCCTokenSimulatorElement >> setupSimulator [
 GtSmaCCTokenSimulatorElement >> styleAccept: acceptAnnouncement [
 	| group |
 	self clearAttributesIn: self testEditor.
-	self inputCursorPosition < acceptAnnouncement index
-		ifTrue: [ ^ self ].
-	group := (self childNamed: #list) group.
-	group coders
-		do: [ :each | self clearAttributesIn: each sourceEditor ].
-	acceptAnnouncement nodes isEmpty
-		ifTrue: [ ^ self ].
+	self inputCursorPosition < acceptAnnouncement index ifTrue: [ ^ self ].
+	group := self displayedGroup.
+	group coders do: [ :each | self clearAttributesIn: each sourceEditor ].
+	acceptAnnouncement nodes isEmpty ifTrue: [ ^ self ].
 	acceptAnnouncement nodes
 		do: [ :each | 
 			| tokenRule start name coder text |
