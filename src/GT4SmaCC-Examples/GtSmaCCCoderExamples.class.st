@@ -272,6 +272,58 @@ GtSmaCCCoderExamples >> jsIdentifierSimulator [
 ]
 
 { #category : #ui }
+GtSmaCCCoderExamples >> jsIdentifierSimulatorError [
+	<gtExample>
+	<return: #GtSmaCCTokenSimulatorElement>
+	| element editor hasErrorAt |
+	element := self jsIdentifierSimulatorUI.
+	element ifNil: [ ^ nil ].
+	editor := element testEditor.
+	hasErrorAt := [ :index | 
+		(editor text attributesAt: index)
+			anySatisfy: [ :attribute | 
+				(attribute isKindOf: BlTextUnderlineAttribute)
+					and: [ attribute color = BrGlamorousColors errorBorderColor ] ] ].
+	editor moveCursorTo: 0.
+	editor insertString: 'a!b' at: 0.
+	editor moveCursorTo: 3.
+	self assert: (hasErrorAt value: 1) not.
+	self assert: (hasErrorAt value: 2).
+	self assert: (hasErrorAt value: 3).
+	editor moveCursorTo: 2.
+	editor deletePreviousAtCursor.
+	self assert: editor text asString equals: 'ab'.
+	self assert: (hasErrorAt value: 1) not.
+	self assert: (hasErrorAt value: 2) not.
+	^ element
+]
+
+{ #category : #ui }
+GtSmaCCCoderExamples >> jsIdentifierSimulatorHighlight [
+	<gtExample>
+	<return: #GtSmaCCTokenSimulatorElement>
+	| element coder text position hasUnderline |
+	element := self jsIdentifierSimulatorUI.
+	element ifNil: [ ^ nil ].
+	coder := ((element childNamed: #list) childNamed: #list) group coders first.
+	self assert: coder expanded.
+	text := coder sourceEditor text.
+	position := text asString findString: '<identifier_start>'.
+	self assert: position > 0.
+	hasUnderline := [ (text attributesAt: position)
+			anySatisfy: [ :each | each isKindOf: BlTextUnderlineAttribute ] ].
+	self assert: hasUnderline value not.
+	element testEditor moveCursorTo: 0.
+	element testEditor insertString: 'a' at: 0.
+	element testEditor moveCursorTo: 1.
+	self assert: hasUnderline value.
+	element testEditor moveCursorTo: 0.
+	self assert: hasUnderline value not.
+	element testEditor moveCursorTo: 1.
+	^ element
+]
+
+{ #category : #ui }
 GtSmaCCCoderExamples >> jsIdentifierSimulatorUI [
 	<gtExample>
 	<return: #GtSmaCCTokenSimulatorElement>

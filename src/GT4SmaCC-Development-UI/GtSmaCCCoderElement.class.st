@@ -18,15 +18,14 @@ GtSmaCCCoderElement class >> onCoder: aGrammarCoder [
 GtSmaCCCoderElement >> actionBar [
 	^ BrToolbar new
 		aptitude: BrGlamorousToolbarAptitude new;
-		addItems:
-			(coder actions
+		addItems: (coder actions
 				collect: [ :each | 
 					BrButton new
 						beSmallSize;
 						aptitude: BrGlamorousButtonWithIconAptitude;
 						label: each title;
 						icon: each icon asElement;
-						action: each ])
+						action: each action ])
 ]
 
 { #category : #accessing }
