@@ -76,17 +76,7 @@ GtSmaCCGrammarItem >> isReferenced [
 
 { #category : #testing }
 GtSmaCCGrammarItem >> isValid [
-	isDeleted ifTrue: [ ^ true ].
-	^ [ SmaCCDefinitionParser
-		parse: self source
-		startingAt: self parserStartingState.
-	true ]
-		on: SmaCCParserError
-		do: [ :ex | 
-			[ SmaCCDefinitionParser
-				parse: self source
-				startingAt: SmaCCDefinitionParser startingStateForEmptyRule.
-			ex return: true ] on: Error do: [ :e | ex return: false ] ]
+	^ (self syntaxErrorIn: self source) isNil
 ]
 
 { #category : #accessing }
@@ -151,6 +141,31 @@ GtSmaCCGrammarItem >> source: aString [
 				ifFalse: [ (GtSmaCCGrammarItemRenamed forItem: self)
 						previousName: previousName;
 						newName: newName ])
+]
+
+{ #category : #private }
+GtSmaCCGrammarItem >> syntaxErrorIn: aString [
+	| state |
+	self isDeleted ifTrue: [ ^ nil ].
+	state := self parserStartingState.
+	[ SmaCCDefinitionParser parse: aString startingAt: state ]
+		on: SmaCCParserError
+		do: [ :error | 
+			| token message |
+			[ SmaCCDefinitionParser
+				parse: aString
+				startingAt: SmaCCDefinitionParser startingStateForEmptyRule.
+			^ nil ] on: SmaCCParserError do: [ :ignored |  ].
+			token := error parser currentToken.
+			message := error messageText.
+			token startPosition > aString size
+				ifTrue: [ message := message , ' at end of input'.
+					[ SmaCCDefinitionParser parse: aString , ';' startingAt: state.
+					message := 'Missing semicolon at end of definition' ]
+						on: SmaCCParserError
+						do: [ :ignored |  ] ].
+			^ message -> (token startPosition to: token stopPosition) ].
+	^ nil
 ]
 
 { #category : #private }

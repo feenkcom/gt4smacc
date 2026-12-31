@@ -142,6 +142,51 @@ GtSmaCCCoderByScripterExamples >> cancelTokenRename [
 ]
 
 { #category : #examples }
+GtSmaCCCoderByScripterExamples >> collapsedInvalidProduction [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self invalidProduction.
+	scripter shortcut
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		combination: BlKeyCombination primaryReturn;
+		play.
+	scripter assert
+		// #syntaxError;
+		satisfies: [ :button | button width > 0 and: [ button parent parent isCollapsed ] ];
+		play.
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> correctProductionError [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self revealProductionError.
+	scripter type
+		text: ';';
+		play.
+	self
+		assertStartRule: 'Start : <word>;'
+		valid: true
+		in: scripter.
+	scripter assert
+		// #syntaxError;
+		notExists;
+		play.
+	scripter assert
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		satisfies: [ :editor | 
+			(self
+				underlinedPositionsIn: editor text
+				color: BrGlamorousColors errorBorderColor) isEmpty ];
+		play.
+	^ scripter
+]
+
+{ #category : #examples }
 GtSmaCCCoderByScripterExamples >> editProductionAndSimulate [
 	<gtExample>
 	<return: #BlScripter>
@@ -512,6 +557,23 @@ GtSmaCCCoderByScripterExamples >> replaceExpandedRuleWith: source in: scripter [
 ]
 
 { #category : #examples }
+GtSmaCCCoderByScripterExamples >> revealProductionError [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self collapsedInvalidProduction.
+	scripter click
+		// #syntaxError;
+		play.
+	scripter assert
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		satisfies: [ :editor | editor hasFocus and: [ editor editor cursors first position = editor text size ] ];
+		play.
+	^ scripter
+]
+
+{ #category : #examples }
 GtSmaCCCoderByScripterExamples >> runParserSimulator [
 	<gtExample>
 	<return: #BlScripter>
@@ -704,5 +766,33 @@ GtSmaCCCoderByScripterExamples >> undoRedoProductionEdit [
 		assertStartRule: 'Start : <word>;'
 		valid: true
 		in: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> unexpectedProductionToken [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self liveGrammar.
+	self expandRule: 'Start' in: scripter.
+	self replaceExpandedRuleWith: 'Start : <word> ) ;' in: scripter.
+	scripter click
+		// #syntaxError;
+		play.
+	scripter assert
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		value: [ :editor | editor editor cursors first position ] equals: [ 15 ];
+		play.
+	scripter assert
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		value: [ :editor | 
+				self
+					underlinedPositionsIn: editor text
+					color: BrGlamorousColors errorBorderColor ]
+			equals: [ #(16) ];
+		play.
 	^ scripter
 ]
