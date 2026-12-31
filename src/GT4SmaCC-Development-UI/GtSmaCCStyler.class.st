@@ -110,6 +110,7 @@ GtSmaCCStyler >> privateStyle: aText [
 	self syntaxStylingVisitor styleNode: ast using: self ]
 		on: Error
 		do: [ :ex | ex return ].
+	self styleSyntaxErrorIn: aText.
 	^ aText
 ]
 
@@ -136,6 +137,30 @@ GtSmaCCStyler >> style: aText ast: anAST [
 	self syntaxStylingVisitor styleNode: anAST using: self ]
 		on: Error
 		do: [ :ex | ex return ] ] ensure: [ text := nil ]
+]
+
+{ #category : #private }
+GtSmaCCStyler >> styleSyntaxErrorIn: aText [
+	| source |
+	(coder isNil or: [ aText isEmpty ]) ifTrue: [ ^ self ].
+	source := aText asString.
+	(coder grammarItem syntaxErrorIn: source)
+		ifNotNil: [ :error | 
+			| start stop |
+			start := error value first.
+			stop := error value last min: source size.
+			start > stop
+				ifTrue: [ [ stop > 1 and: [ (source at: stop) isSeparator ] ]
+						whileTrue: [ stop := stop - 1 ].
+					start := stop.
+					[ start > 1 and: [ (source at: start - 1) isSeparator not ] ]
+						whileTrue: [ start := start - 1 ] ].
+			(start between: 1 and: stop)
+				ifTrue: [ (aText from: start to: stop)
+						attributes: {BlTextUnderlineAttribute new
+									wavy;
+									color: BrGlamorousColors errorBorderColor;
+									yourself} ] ]
 ]
 
 { #category : #private }
