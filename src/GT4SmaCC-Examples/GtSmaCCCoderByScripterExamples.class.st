@@ -226,6 +226,15 @@ GtSmaCCCoderByScripterExamples >> openTokenSimulator [
 ]
 
 { #category : #examples }
+GtSmaCCCoderByScripterExamples >> parserSelectionPositionsIn: text [
+	^ ((1 to: text size)
+		select: [ :i | 
+			(text attributesAt: i)
+				anySatisfy: [ :a | (a isKindOf: BlTextHighlightAttribute) and: [ a id = 'smacc-parser-selection' ] ] ])
+		asArray
+]
+
+{ #category : #examples }
 GtSmaCCCoderByScripterExamples >> recoverParserError [
 	<gtExample>
 	<return: #BlScripter>
@@ -241,6 +250,15 @@ GtSmaCCCoderByScripterExamples >> recoverParserError [
 		text: 'xyz';
 		play.
 	self assertParseRows: #('Start' 'ab' ':' 'xyz') in: scripter.
+	scripter assert
+		label: 'Clear the error after fixing the input';
+		// #testInput;
+		value: [ :input | 
+				self
+					underlinedPositionsIn: input editor text
+					color: BrGlamorousColors errorBorderColor ]
+			equals: [ #() ];
+		play.
 	^ scripter
 ]
 
@@ -373,14 +391,45 @@ GtSmaCCCoderByScripterExamples >> selectParseTreeNode [
 				// [ :e | (e isKindOf: BrLabel) and: [ e text asString = pair key ] ];
 				play.
 			scripter assert
-				label: 'Underline only the selected source range';
+				label: 'Highlight only the selected source range';
 				// #testInput;
-				value: [ :input | 
-						self
-							underlinedPositionsIn: input editor text
-							color: BrGlamorousColors successBackgroundColor ]
+				value: [ :input | self parserSelectionPositionsIn: input editor text ]
 					equals: [ pair value ];
 				play ].
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> selectParserError [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter check |
+	scripter := self incompleteParse.
+	scripter type
+		text: ':';
+		play.
+	self assertParseRows: #('Error' 'ab' ':' ':') in: scripter.
+	check := [ :positions | 
+		scripter assert
+			label: 'Keep the error underline on the second colon';
+			// #testInput;
+			value: [ :input | 
+					self
+						underlinedPositionsIn: input editor text
+						color: BrGlamorousColors errorBorderColor ]
+				equals: [ #(4) ];
+			play.
+		scripter assert
+			label: 'Highlight the current token independently';
+			// #testInput;
+			value: [ :input | self parserSelectionPositionsIn: input editor text ]
+				equals: [ positions ];
+			play ].
+	check value: #(4).
+	(scripter keyPress: BlKeyboardKey arrowLeft) play.
+	check value: #(3).
+	(scripter keyPress: BlKeyboardKey arrowRight) play.
+	check value: #(4).
 	^ scripter
 ]
 

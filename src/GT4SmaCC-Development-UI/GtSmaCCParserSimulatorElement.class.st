@@ -34,6 +34,17 @@ GtSmaCCParserSimulatorElement >> childrenOf: anObject [
 				ifFalse: [ #() ] ]
 ]
 
+{ #category : #private }
+GtSmaCCParserSimulatorElement >> clearAttributesIn: editor [
+	super clearAttributesIn: editor.
+	self clearInputSelectionIn: editor
+]
+
+{ #category : #private }
+GtSmaCCParserSimulatorElement >> clearInputSelectionIn: editor [
+	editor removeHighlightsWithId: self inputSelectionHighlight id
+]
+
 { #category : #'event handling' }
 GtSmaCCParserSimulatorElement >> cursorMoved [
 	| position |
@@ -93,20 +104,29 @@ GtSmaCCParserSimulatorElement >> failed: errorAnnouncement [
 
 { #category : #private }
 GtSmaCCParserSimulatorElement >> highlightInputFrom: startPosition to: stopPosition [
-	| editor text |
+	| editor |
 	editor := self testEditor.
-	text := editor text.
-	text size >= stopPosition
-		ifFalse: [ ^ self ].
-	(text from: startPosition to: stopPosition)
-		attributes: AcceptAttributes.
-	editor text: text
+	(editor text size < stopPosition or: [ startPosition > stopPosition ])
+		ifTrue: [ ^ self ].
+	editor
+		addHighlight: self inputSelectionHighlight
+		overRange: (BrTextCharacterRange
+				start: startPosition
+				end: stopPosition
+				documentId: editor documentId)
 ]
 
 { #category : #'event handling' }
 GtSmaCCParserSimulatorElement >> incomplete: incompleteAnnouncement [
 	self testEditor styleText.
 	self displayError: incompleteAnnouncement stack token: nil
+]
+
+{ #category : #private }
+GtSmaCCParserSimulatorElement >> inputSelectionHighlight [
+	^ BrTextHighlight
+		id: 'smacc-parser-selection'
+		color: BrGlamorousColors selectedListItemColor
 ]
 
 { #category : #private }
@@ -205,13 +225,11 @@ GtSmaCCParserSimulatorElement >> setupSimulator [
 { #category : #private }
 GtSmaCCParserSimulatorElement >> styleSelection: aNode [
 	| value |
-	self clearAttributesIn: self testEditor.
+	self clearInputSelectionIn: self testEditor.
 	value := aNode value.
 	(value isKindOf: SmaCCToken)
-		ifTrue:
-			[ self highlightInputFrom: value startPosition to: value stopPosition ].
+		ifTrue: [ self highlightInputFrom: value startPosition to: value stopPosition ].
 	(value isKindOf: SmaCCReducedItem)
 		ifTrue: [ value sourceInterval
-				ifNotNil:
-					[ :interval | self highlightInputFrom: interval first to: interval last ] ]
+				ifNotNil: [ :interval | self highlightInputFrom: interval first to: interval last ] ]
 ]
