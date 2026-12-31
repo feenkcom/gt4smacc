@@ -24,16 +24,18 @@ GtSmaCCInlineAllRefactoring >> checkPreconditions [
 
 { #category : #execution }
 GtSmaCCInlineAllRefactoring >> inlineAllIn: anItem [
-	anItem isProductionRule
-		ifFalse: [ ^ self ].
+	| references |
+	anItem isProductionRule ifFalse: [ ^ self ].
+	references := OrderedCollection new.
 	anItem ast
-		allNodesDo: [ :each | 
-			((each isKindOf: SmaCCProductionSymbolNode)
-				and: [ each name value = productionRule name ])
-				ifTrue: [ [ (GtSmaCCInlineRefactoring inline: each in: anItem) execute.
-					^ self inlineAllIn: anItem ]
-						on: GtSmaCCTransformationError
-						do: [ :ex | ex return ] ] ]
+		allNodesOfType: SmaCCProductionSymbolNode
+		do: [ :each | each name value = productionRule name ifTrue: [ references add: each ] ].
+	references sort: [ :a :b | a startPosition > b startPosition ].
+	references
+		do: [ :each | 
+			[ (GtSmaCCInlineRefactoring inline: each in: anItem) execute ]
+				on: GtSmaCCTransformationError
+				do: [ :ex | ex return ] ]
 ]
 
 { #category : #'initialize-release' }

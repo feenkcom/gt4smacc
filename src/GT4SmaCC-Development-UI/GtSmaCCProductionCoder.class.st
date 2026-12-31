@@ -30,27 +30,26 @@ GtSmaCCProductionCoder >> collapsedText [
 
 { #category : #actions }
 GtSmaCCProductionCoder >> extractSource: anElement [
-	| nodes newSource extractedSource extractedLocation newItem renameMap |
+	| nodes newSource extractedSource extractedLocation newItem renameMap previousSource renameAction |
 	nodes := self nodesForSelection.
-	nodes isEmpty
-		ifTrue: [ ^ self ].
+	nodes isEmpty ifTrue: [ ^ self ].
 	extractedLocation := nodes first startPosition.
-	newSource := (self source first: extractedLocation - 1) , ' '
-		, (self source allButFirst: nodes last stopPosition).
+	previousSource := self source.
+	newSource := (previousSource first: extractedLocation - 1) , ' '
+			, (previousSource allButFirst: nodes last stopPosition).
 	extractedSource := String
-		streamContents: [ :stream | 
-			stream
-				nextPut: $ ;
-				cr;
-				tab;
-				nextPutAll: ': ';
-				nextPutAll:
-					(self ast completeSource
-						copyFrom: nodes first startPosition
-						to: nodes last stopPosition) asString;
-				cr;
-				tab;
-				nextPut: $; ].
+			streamContents: [ :stream | 
+				stream
+					nextPut: $ ;
+					cr;
+					tab;
+					nextPutAll: ': ';
+					nextPutAll: (self ast completeSource
+							copyFrom: nodes first startPosition
+							to: nodes last stopPosition) asString;
+					cr;
+					tab;
+					nextPut: $; ].
 	newItem := owner createRuleNamed: ' ' from: self.
 	newItem source: extractedSource.
 	grammarItem source: newSource.
@@ -61,12 +60,26 @@ GtSmaCCProductionCoder >> extractSource: anElement [
 	self sourceEditor moveCursorTo: extractedLocation.
 	renameMap := Dictionary new.
 	renameMap
-		at: self
-		put: (OrderedCollection with: (extractedLocation to: extractedLocation)).
-	renameMap
 		at: (owner group coderFor: newItem)
 		put: (OrderedCollection with: (1 to: 1)).
-	self installRenameActionOn: anElement forCoders: renameMap
+	renameAction := self
+			installRenameActionOn: anElement
+			forCoders: renameMap
+			localIntervals: (OrderedCollection
+					with: (extractedLocation to: extractedLocation))
+			documentId: self sourceEditor documentId.
+	renameAction forProductionExtraction.
+	renameAction
+		when: GtRenameActionAnnouncement
+		do: [ :ann | 
+			ann eventType = #cancel
+				ifTrue: [ grammarItem source: previousSource.
+					self grammar discardTemporaryRule: newItem.
+					self sourceEditor selecter
+						overwrite;
+						from: extractedLocation - 1 to: nodes last stopPosition;
+						select ] ]
+		for: self
 ]
 
 { #category : #actions }

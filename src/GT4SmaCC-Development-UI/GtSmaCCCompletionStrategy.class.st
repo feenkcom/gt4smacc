@@ -13,6 +13,18 @@ GtSmaCCCompletionStrategy >> completionActionStreamFor: aText at: positionIntege
 	^ super completionActionStreamFor: aText at: positionInteger requested: aBoolean
 ]
 
+{ #category : #private }
+GtSmaCCCompletionStrategy >> completionStringStreamStartingWith: prefix [
+	^ (super completionStringStreamStartingWith: prefix)
+		filter: [ :candidate | candidate ~= prefix ]
+]
+
+{ #category : #private }
+GtSmaCCCompletionStrategy >> completions: prefixTreeOrBlock [
+	super completions: prefixTreeOrBlock.
+	completions := nil
+]
+
 { #category : #activation }
 GtSmaCCCompletionStrategy >> disable [
 	enabled := false

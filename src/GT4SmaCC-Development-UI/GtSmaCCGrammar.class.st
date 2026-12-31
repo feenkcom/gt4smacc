@@ -246,6 +246,15 @@ GtSmaCCGrammar >> compileParser [
 ]
 
 { #category : #private }
+GtSmaCCGrammar >> discardTemporaryRule: item [
+	| index |
+	index := rules identityIndexOf: item ifAbsent: [ ^ self ].
+	item unsubscribe: self.
+	rules removeAt: index.
+	self announce: (GtSmaCCGrammarRulesChanged forGrammar: self)
+]
+
+{ #category : #private }
 GtSmaCCGrammar >> firstIndex [
 	rules
 		do:
