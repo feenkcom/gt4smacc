@@ -27,12 +27,9 @@ GtSmaCCGrammarCoderElement >> flagsElement [
 		constraintsDo: [ :c | 
 			c horizontal fitContent.
 			c vertical fitContent ].
+	element addChild: (self toggleButton: 'GLR' activated: #isGLR) as: #glr.
 	element
-		addChild: (self toggleButton: 'GLR' activated: #isGLR)
-		as: #glr.
-	element
-		addChild:
-			(self toggleButton: 'Case insentive' activated: #isCaseInsensitive)
+		addChild: (self toggleButton: 'Case insensitive' activated: #isCaseInsensitive)
 		as: #caseInsensitive.
 	element
 		addChild: (self toggleButton: 'Unicode' activated: #isUnicode)

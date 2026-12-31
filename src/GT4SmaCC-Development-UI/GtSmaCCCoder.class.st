@@ -310,22 +310,18 @@ GtSmaCCCoder >> installRenameActionOn: anElement forCoders: coderIntervalMap [
 GtSmaCCCoder >> installRenameActionOn: anElement forCoders: coderIntervalMap localIntervals: localIntervals documentId: aDocumentId [
 	| renameAction |
 	renameAction := GtSmaCCRenameAction
-		locations: localIntervals
-		element: anElement.
+			locations: localIntervals
+			element: anElement.
 	renameAction documentId: aDocumentId.
 	coderIntervalMap
-		keysAndValuesDo: [ :coder :intervals | 
-			renameAction
-				addLocations: intervals
-				to: coder sourceEditor ].
+		keysAndValuesDo: [ :coder :intervals | renameAction addLocations: intervals to: coder sourceEditor ].
 	self disableCodeCompletion.
 	renameAction
 		when: GtRenameActionAnnouncement
-		do: [ :ann | 
-			ann eventType = #uninstall
-				ifTrue: [ self enableCodeCompletion ] ]
+		do: [ :ann | ann eventType = #uninstall ifTrue: [ self enableCodeCompletion ] ]
 		for: self.
-	renameAction install
+	renameAction install.
+	^ renameAction
 ]
 
 { #category : #testing }
@@ -500,11 +496,10 @@ GtSmaCCCoder >> removeAttributeNamed: aSymbol [
 GtSmaCCCoder >> renameItem: anElement [
 	| token |
 	token := self selectedToken.
-	token isNil
-		ifTrue: [ ^ self ].
+	token isNil ifTrue: [ ^ self ].
 	(token source first = $< and: [ token size > 2 ])
-		ifTrue: [ self renameTokenNamed: token in: anElement ].
-	token source first isLetter
+		ifTrue: [ ^ self renameTokenNamed: token in: anElement ].
+	(token source first isLetter or: [ token source first = $_ ])
 		ifTrue: [ self renameProductionNamed: token in: anElement ]
 ]
 
@@ -573,10 +568,8 @@ GtSmaCCCoder >> source [
 GtSmaCCCoder >> sourceChanged [
 	| source |
 	source := self sourceEditor text asString.
-	grammarItem source = source
-		ifTrue: [ ^ self ].
-	grammarItem source: source.
-	owner updateItems
+	grammarItem source = source ifTrue: [ ^ self ].
+	grammarItem source: source
 ]
 
 { #category : #editor }

@@ -132,6 +132,7 @@ GtSmaCCGrammarCoder >> grammarChanged: grammarAnnouncement [
 		ifTrue: [ self updateRuleList.
 			announcementClass := GtSmaCCCoderRulesChangedAnnouncement ]
 		ifFalse: [ announcementClass := GtSmaCCCoderAnnouncement ].
+	self updateItems.
 	self announce: (announcementClass forCoder: self)
 ]
 
@@ -244,8 +245,8 @@ GtSmaCCGrammarCoder >> updateItems [
 GtSmaCCGrammarCoder >> updateProductionCompletions [
 	| completions |
 	completions := GtPrefixTree new.
-	group
-		do: [ :each | 
+	grammar
+		activeRulesDo: [ :each | 
 			each isProductionRule
 				ifTrue: [ self updateCompletions: completions with: each ast ] ].
 	productionCompletionStrategy completions: completions
@@ -271,10 +272,8 @@ GtSmaCCGrammarCoder >> updateStylingForRenameFrom: oldName to: newName [
 GtSmaCCGrammarCoder >> updateTokenCompletions [
 	| completions |
 	completions := GtPrefixTree new.
-	group
-		do: [ :each | 
-			each isTokenRule
-				ifTrue: [ self updateCompletions: completions with: each ast ] ].
+	grammar
+		activeRulesDo: [ :each | each isTokenRule ifTrue: [ self updateCompletions: completions with: each ast ] ].
 	tokenCompletionStrategy completions: completions
 ]
 

@@ -8,6 +8,15 @@ Class {
 	#category : #'GT4SmaCC-Development-UI-UI'
 }
 
+{ #category : #actions }
+GtSmaCCRenameAction >> accept [
+	self isValid
+		ifFalse: [ (self newName trimBoth isEmpty and: [ self originalName trimBoth isEmpty ])
+				ifTrue: [ self cancel ].
+			^ self ].
+	super accept
+]
+
 { #category : #initialization }
 GtSmaCCRenameAction >> addLocations: intervals to: anEditor [
 	otherLocations
@@ -18,18 +27,21 @@ GtSmaCCRenameAction >> addLocations: intervals to: anEditor [
 { #category : #private }
 GtSmaCCRenameAction >> addRenameAttributes [
 	super addRenameAttributes.
-	otherLocations keysAndValuesDo: [ :editor :intervals | 
-		| text |
-		text := editor text.
-		intervals do: [ :interval | 
-			| attribute |
-			attribute := GtRenamePreviewAttribute new
-				             action: self;
-				             text: (text from: interval first to: interval last).
-			(text from: interval first to: interval last) attributes:
-				{ attribute }.
-			otherRenameAttributes add: attribute ].
-		editor text: text ]
+	self primaryRenameAttribute
+		renderingStrategy: GtSmaCCExtractionEditorRenderingStrategy new.
+	otherLocations
+		keysAndValuesDo: [ :editor :intervals | 
+			| text |
+			text := editor text.
+			intervals
+				do: [ :interval | 
+					| attribute |
+					attribute := GtRenamePreviewAttribute new
+							action: self;
+							text: (text from: interval first to: interval last).
+					(text from: interval first to: interval last) attributes: {attribute}.
+					otherRenameAttributes add: attribute ].
+			editor text: text ]
 ]
 
 { #category : #'private - actions' }
@@ -41,15 +53,31 @@ GtSmaCCRenameAction >> cancelFrom: anEditorElement [
 	self isInstalled ifTrue: [ self cancel ]
 ]
 
+{ #category : #private }
+GtSmaCCRenameAction >> forProductionExtraction [
+	self updateName: '' asRopedText
+]
+
 { #category : #initialization }
 GtSmaCCRenameAction >> initialize [
 	super initialize.
 	otherLocations := IdentityDictionary new.
-	otherRenameAttributes := OrderedCollection new
+	otherRenameAttributes := OrderedCollection new.
+	self filter: GtVariableInputFilter new.
+	validationBlock := [ :name | 
+		name notEmpty
+			and: [ (name first isLetter or: [ name first = $_ ])
+					and: [ name allSatisfy: [ :ch | ch isLetter or: [ ch isDigit or: [ ch = $_ ] ] ] ] ] ]
 ]
 
 { #category : #'private - actions' }
 GtSmaCCRenameAction >> preventSave [
+]
+
+{ #category : #private }
+GtSmaCCRenameAction >> processReturnFor: renameEditor in: anEditorElement [
+	(self newName isEmpty or: [ self isValid ])
+		ifTrue: [ super processReturnFor: renameEditor in: anEditorElement ]
 ]
 
 { #category : #removing }
