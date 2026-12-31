@@ -88,7 +88,7 @@ GtSmaCCCoderElement >> contentElement [
 { #category : #ui }
 GtSmaCCCoderElement >> deleteElement [
 	^ GtInspectorRoundButtonStencil new asElement
-		icon: BrPlusIconStencil close asElement;
+		icon: BrGlamorousVectorIcons close asElement;
 		constraintsDo: [ :c | 
 			c ignoreByLayout.
 			c
