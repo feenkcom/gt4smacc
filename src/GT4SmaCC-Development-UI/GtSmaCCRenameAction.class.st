@@ -36,6 +36,11 @@ GtSmaCCRenameAction >> addRenameAttributes [
 GtSmaCCRenameAction >> allowSave [
 ]
 
+{ #category : #actions }
+GtSmaCCRenameAction >> cancelFrom: anEditorElement [
+	self isInstalled ifTrue: [ self cancel ]
+]
+
 { #category : #initialization }
 GtSmaCCRenameAction >> initialize [
 	super initialize.

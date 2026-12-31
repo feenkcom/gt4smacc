@@ -80,6 +80,141 @@ GtSmaCCCoderByScripterExamples >> assertParseRows: labels in: scripter [
 ]
 
 { #category : #examples }
+GtSmaCCCoderByScripterExamples >> assertStartRule: source valid: valid in: scripter [
+	scripter assert
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		value: [ :editor | editor text asString ] equals: [ source ];
+		play.
+	self assert: (scripter model ruleNamed: 'Start') source equals: source.
+	self assert: (scripter model ruleNamed: 'Start') isValid equals: valid
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> assertUnusedReferenced: referenced in: scripter [
+	self
+		assert: (scripter model ruleNamed: 'Unused') isReferenced
+		equals: referenced.
+	scripter assert
+		label: 'Only unreferenced productions can be deleted';
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e coder name = 'Unused' ] ];
+		// #deleteButton;
+		value: [ :button | button visibility ]
+			equals: [ referenced ifTrue: [ BlVisibility hidden ] ifFalse: [ BlVisibility visible ] ];
+		play
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> cancelTokenRename [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self liveGrammar.
+	self expandRule: '<word>' in: scripter.
+	(scripter keyPress: BlKeyboardKey arrowRight) play.
+	scripter shortcut
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		combination: BlKeyCombination primaryR;
+		play.
+	scripter type
+		text: 'key';
+		play.
+	scripter assert
+		// GtRenameEditor;
+		value: [ :editor | editor text asString ] equals: [ 'keyword' ];
+		play.
+	(scripter keyPress: BlKeyboardKey escape) play.
+	scripter assert
+		label: 'Escape closes the inline rename editor';
+		// GtRenameEditor;
+		notExists;
+		play.
+	scripter assert
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		value: [ :editor | editor text asString ] equals: [ '<word> : [a-z]+;' ];
+		play.
+	self assert: (scripter model ruleNamed: '<keyword>') isNil.
+	#('Start' 'Unused')
+		do: [ :name | self assert: (scripter model ruleNamed: name) source equals: name , ' : <word>;' ].
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> editProductionAndSimulate [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self liveGrammar.
+	self expandRule: 'Start' in: scripter.
+	self replaceExpandedRuleWith: 'Start : <word> ":" <word>;' in: scripter.
+	self simulateExpandedRuleIn: scripter.
+	scripter click
+		// #testInput;
+		play.
+	scripter type
+		text: 'key:value';
+		play.
+	self assertParseRows: #('Start' 'key' ':' 'value') in: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> editProductionReferences [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self liveGrammar.
+	self expandRule: 'Start' in: scripter.
+	self assertUnusedReferenced: false in: scripter.
+	self replaceExpandedRuleWith: 'Start : Unused;' in: scripter.
+	self assertUnusedReferenced: true in: scripter.
+	self replaceExpandedRuleWith: 'Start : <word>;' in: scripter.
+	self assertUnusedReferenced: false in: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> editTokenAndSimulate [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self liveGrammar.
+	self expandRule: '<word>' in: scripter.
+	self replaceExpandedRuleWith: '<word> : [0-9]+;' in: scripter.
+	self
+		assert: (scripter model ruleNamed: '<word>') source
+		equals: '<word> : [0-9]+;'.
+	self simulateExpandedRuleIn: scripter.
+	scripter click
+		// #testInput;
+		play.
+	scripter type
+		text: '42';
+		play.
+	scripter assert
+		// GtSmaCCTokenSimulatorElement;
+		satisfies: [ :sim | 
+			| text |
+			text := sim displayedGroup coders first sourceEditor text.
+			(self
+				underlinedPositionsIn: text
+				color: BrGlamorousColors successBackgroundColor)
+				includes: (text asString findString: '[0-9]') ];
+		play.
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> expandRule: name in: scripter [
+	scripter click
+		label: 'Expand ' , name;
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e coder name = name ] ];
+		play
+]
+
+{ #category : #examples }
 GtSmaCCCoderByScripterExamples >> filterRules [
 	<gtExample>
 	<return: #BlScripter>
@@ -111,6 +246,26 @@ GtSmaCCCoderByScripterExamples >> incompleteParse [
 		text: 'ab:';
 		play.
 	self assertParseRows: #('Incomplete' 'ab' ':') in: scripter.
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> invalidProduction [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self liveGrammar.
+	self expandRule: 'Start' in: scripter.
+	scripter editor
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		moveToEnd;
+		play.
+	(scripter keyPress: BlKeyboardKey backspace) play.
+	self
+		assertStartRule: 'Start : <word>'
+		valid: false
+		in: scripter.
 	^ scripter
 ]
 
@@ -201,14 +356,8 @@ GtSmaCCCoderByScripterExamples >> openParserSimulator [
 
 { #category : #examples }
 GtSmaCCCoderByScripterExamples >> openSimulatorFor: name in: scripter [
-	scripter click
-		label: 'Expand ' , name;
-		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e coder name = name ] ];
-		play.
-	scripter click
-		label: 'Simulate ' , name;
-		// [ :e | (e isKindOf: BrButton) and: [ e label asString = 'Simulate' ] ];
-		play
+	self expandRule: name in: scripter.
+	self simulateExpandedRuleIn: scripter
 ]
 
 { #category : #examples }
@@ -316,6 +465,50 @@ GtSmaCCCoderByScripterExamples >> removeProduction [
 		play.
 	self assert: (scripter model ruleNamed: 'Unused') isNil.
 	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> renameToken [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self liveGrammar.
+	self expandRule: '<word>' in: scripter.
+	(scripter keyPress: BlKeyboardKey arrowRight) play.
+	scripter shortcut
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		combination: BlKeyCombination primaryR;
+		play.
+	scripter type
+		text: 'key';
+		play.
+	(scripter keyPress: BlKeyboardKey return) play.
+	self assert: (scripter model ruleNamed: '<word>') isNil.
+	self assert: (scripter model ruleNamed: '<keyword>') isReferenced.
+	#('Start' 'Unused')
+		do: [ :name | 
+			self
+				assert: (scripter model ruleNamed: name) source
+				equals: name , ' : <keyword>;' ].
+	^ scripter
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> replaceExpandedRuleWith: source in: scripter [
+	scripter editor
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		selectAll;
+		play.
+	scripter type
+		text: source;
+		play.
+	scripter assert
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		value: [ :e | e text asString ] equals: [ source ];
+		play
 ]
 
 { #category : #examples }
@@ -434,6 +627,14 @@ GtSmaCCCoderByScripterExamples >> selectParserError [
 ]
 
 { #category : #examples }
+GtSmaCCCoderByScripterExamples >> simulateExpandedRuleIn: scripter [
+	scripter click
+		label: 'Simulate expanded definition';
+		// [ :e | (e isKindOf: BrButton) and: [ e label asString = 'Simulate' ] ];
+		play
+]
+
+{ #category : #examples }
 GtSmaCCCoderByScripterExamples >> switchTokenAlternatives [
 	<gtExample>
 	<return: #BlScripter>
@@ -470,4 +671,38 @@ GtSmaCCCoderByScripterExamples >> underlinedPositionsIn: text color: color [
 			(text attributesAt: i)
 				anySatisfy: [ :attribute | (attribute isKindOf: BlTextUnderlineAttribute) and: [ attribute color = color ] ] ])
 		asArray
+]
+
+{ #category : #examples }
+GtSmaCCCoderByScripterExamples >> undoRedoProductionEdit [
+	<gtExample>
+	<return: #BlScripter>
+	| scripter |
+	scripter := self invalidProduction.
+	scripter shortcut
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		combination: BlKeyCombination primaryZ;
+		play.
+	self
+		assertStartRule: 'Start : <word>;'
+		valid: true
+		in: scripter.
+	scripter shortcut
+		// [ :e | (e isKindOf: GtSmaCCCoderElement) and: [ e isExpanded ] ];
+		// #editor;
+		combination: BlKeyCombination primaryShiftZ;
+		play.
+	self
+		assertStartRule: 'Start : <word>'
+		valid: false
+		in: scripter.
+	scripter type
+		text: ';';
+		play.
+	self
+		assertStartRule: 'Start : <word>;'
+		valid: true
+		in: scripter.
+	^ scripter
 ]
